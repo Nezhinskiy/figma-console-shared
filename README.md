@@ -1,5 +1,7 @@
 # figma-console-shared
 
+[![figma-console-shared MCP server](https://glama.ai/mcp/servers/Nezhinskiy/figma-console-shared/badges/score.svg)](https://glama.ai/mcp/servers/Nezhinskiy/figma-console-shared)
+
 Run **one** [figma-console-mcp](https://github.com/southleft/figma-console-mcp) process and share it with any number of MCP clients (Claude Code sessions, editors, agents) over Streamable HTTP on `127.0.0.1`.
 
 > Unofficial companion project. Not affiliated with, endorsed by, or supported by Figma or the figma-console-mcp authors.
