@@ -1,7 +1,7 @@
 # figma-console-shared
 
 [![figma-console-shared MCP server](https://glama.ai/mcp/servers/Nezhinskiy/figma-console-shared/badges/score.svg)](https://glama.ai/mcp/servers/Nezhinskiy/figma-console-shared)
-[![runs on: macOS · Linux · Windows](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-blue)](#requirements)
+[![platform: macOS; Linux and Windows untested](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%2C%20Windows%20untested-blue)](#requirements)
 
 figma-console-shared is a local MCP proxy that runs one [figma-console-mcp](https://github.com/southleft/figma-console-mcp) server and shares it with any number of MCP clients (Claude Code sessions, editors, agents) over Streamable HTTP on `127.0.0.1`. Parallel sessions stop competing for figma-console-mcp's ten Desktop Bridge ports (9223–9232).
 
@@ -113,30 +113,30 @@ This stops the agent and removes the plist. The folder, your token file and the 
 Compared with figma-console-mcp 1.40.9, the version pinned in `package.json`, on 2026-12-17.
 
 - **One figma-console-mcp per client** (the default stdio setup). Nothing extra to install or keep running, and each client's copy keeps its own active Figma file. Each copy costs a Node process and a WebSocket port, and ten copies fill the port range (see [The problem](#the-problem-one-figma-console-mcp-per-client-ten-ports)). It is the better choice when you run only a few clients at a time, or when sessions must work in different Figma files at once.
-- **figma-console-mcp's hosted modes** (Remote SSE and Cloud Mode, described in [its README](https://github.com/southleft/figma-console-mcp)). One URL on a server Southleft hosts serves every client with no local process, but with fewer tools than the local server: its README lists 96 for Cloud Mode against 121 locally, and Remote SSE is read-only until you pair the plugin. They are the better choice for web AI clients that cannot run Node.js.
-- **General-purpose stdio-to-HTTP MCP proxies.** They can also put figma-console-mcp behind one HTTP endpoint, and many serve several stdio servers at once. Depending on the proxy, each HTTP session gets its own child process or shares one; check which before relying on one for the port problem. figma-console-shared does one job: it keeps one figma-console-mcp child for every session, routes progress notifications back to the session that asked, listens on `127.0.0.1` only with a `Host` check, refuses a token file that others can read, and ships a launchd service. A general proxy is the better choice when you want to share several MCP servers through one tool, or need authentication or remote access.
+- **figma-console-mcp's hosted modes** (Remote SSE and Cloud Mode, described in [its README](https://github.com/southleft/figma-console-mcp)). One URL on a server Southleft hosts serves every client with no local Node.js process, but with fewer tools than the local server: Remote SSE is read-only, and Cloud Mode adds write tools once you pair the Desktop Bridge plugin and give the hosted server your Figma token (its README lists 96 tools for Cloud Mode against 121 locally). They are the better choice for web AI clients that cannot run Node.js.
+- **General-purpose stdio-to-HTTP MCP proxies.** They can also put figma-console-mcp behind one HTTP endpoint, and many serve several stdio servers at once. Depending on the proxy, each HTTP session gets its own child process or shares one; check which before relying on one for the port problem. figma-console-shared does one job: it keeps one figma-console-mcp child for every session, routes progress notifications back to the session that asked, listens on `127.0.0.1` only with a `Host` check, refuses a token file that group or others can access (outside Windows), and ships a launchd service. A general proxy is the better choice when you want to share several MCP servers through one tool, or need authentication or remote access.
 
 ## FAQ
 
 ### Why do my Figma MCP tools stop working when I run many Claude Code sessions?
 
-Because each session starts its own figma-console-mcp, and all those copies share ten Desktop Bridge ports (9223–9232). When an eleventh copy starts, figma-console-mcp 1.40.9 terminates the oldest copy that has run for at least two minutes, and that session's Figma tools stop working. figma-console-shared runs one copy for every session, so only one port is used. See [The problem](#the-problem-one-figma-console-mcp-per-client-ten-ports).
+Because each session starts its own figma-console-mcp, and all those copies share ten Desktop Bridge ports (9223–9232). When an eleventh copy starts, figma-console-mcp 1.40.9 terminates the oldest copy that has run for at least two minutes, and that session's Figma tools stop working (if none has run that long, the new copy runs without the Desktop Bridge instead). figma-console-shared runs one copy for every session, so only one port is used. See [The problem](#the-problem-one-figma-console-mcp-per-client-ten-ports).
 
 ### How do I use figma-console-mcp from several Claude Code sessions at once?
 
-Run it once as a shared service and connect every session to it over HTTP: [install](#install) figma-console-shared, add it once with `claude mcp add --transport http figma-console http://127.0.0.1:9240/mcp -s user`, and remove the stdio `figma-console` entries so sessions stop starting their own copies. Details are in [Connect your MCP clients](#connect-your-mcp-clients).
+Run it once as a shared service and connect every session to it over HTTP: [install](#install) figma-console-shared, remove the stdio `figma-console` entries first (for example `claude mcp remove figma-console -s user`) so sessions stop starting their own copies, then add it once with `claude mcp add --transport http figma-console http://127.0.0.1:9240/mcp -s user`. Stdio copies left running beside it compete for the same ports, and the shared copy, usually the oldest, is the first one evicted. Details are in [Connect your MCP clients](#connect-your-mcp-clients).
 
 ### Is it safe to expose the port to my network?
 
-No. The bridge has no authentication: anyone who reaches the port can use your Figma session and, through it, your Figma token. It binds `127.0.0.1` only, with no setting to change that, and accepts only `127.0.0.1:<port>` and `localhost:<port>` as the `Host` header, which guards against DNS-rebinding attacks from web pages. Do not forward the port with SSH, a reverse proxy or a tunnel. Even on localhost, any process of any user on the machine can reach it; see [Limitations](#limitations).
+No. The bridge has no authentication: anyone who reaches the port can use your Figma session and, through it, your Figma token. It binds `127.0.0.1` only, with no setting to change that, and on `/mcp` accepts only `127.0.0.1:<port>` and `localhost:<port>` as the `Host` header, which guards MCP requests against DNS-rebinding attacks from web pages. The `/health` endpoint is not checked; it shows only the figma-console-mcp version and the number of open sessions. Do not forward the port with SSH, a reverse proxy or a tunnel. Even on localhost, any process of any user on the machine can reach it; see [Limitations](#limitations).
 
 ### Can two sessions work in different Figma files at the same time?
 
-Not safely. All sessions share one figma-console-mcp process, so they share its active file, selection and console log buffer: when one session switches files, the others work in that file too. For parallel work in different files, give those sessions their own stdio copies of figma-console-mcp.
+Not safely. All sessions share one figma-console-mcp process, so they share its active file, selection and console log buffer: a session that switches or locks the active file changes it for the others. Only tools given an explicit file key or file URL are unaffected. For parallel work in different files, give those sessions their own stdio copies of figma-console-mcp.
 
 ### Does it work with Cursor, Codex or other MCP clients?
 
-Yes, if the client supports the Streamable HTTP transport: point it at `http://127.0.0.1:9240/mcp`. Each client gets its own MCP session on the one shared server. This README gives the command for Claude Code only; see your client's documentation for adding an HTTP MCP server.
+It should, if the client supports the Streamable HTTP transport: point it at `http://127.0.0.1:9240/mcp`. Each client gets its own MCP session on the one shared server. Only Claude Code has been tested, and this README gives the command for it only; see your client's documentation for adding an HTTP MCP server.
 
 ### Does it work on Linux or Windows?
 
@@ -148,7 +148,7 @@ No. Without one, the Desktop Bridge tools work and the tools that call Figma's R
 
 ### What happens when figma-console-mcp crashes?
 
-The bridge exits with it, and launchd starts the bridge again, which starts a new figma-console-mcp (`KeepAlive`, at most once every 10 seconds). Open sessions are lost, so reconnect each client (in Claude Code: `/mcp`, then reconnect). Without the launchd service, your own supervisor has to restart `node bridge.mjs`.
+The bridge exits with it, and launchd starts the bridge again, which starts a new figma-console-mcp (`KeepAlive`, at most once every 10 seconds). Open sessions are lost: a client that does not start a new session by itself must reconnect (in Claude Code: `/mcp`, then reconnect). Without the launchd service, your own supervisor has to restart `node bridge.mjs`.
 
 ## Contributing and security
 

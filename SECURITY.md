@@ -2,7 +2,8 @@
 
 figma-console-shared is a local HTTP service that holds your Figma session and, if you give it
 one, your Figma personal access token. Its security rests on a few boundaries: it listens on
-`127.0.0.1` only, it accepts only `127.0.0.1:<port>` and `localhost:<port>` as the `Host` header,
+`127.0.0.1` only, on `/mcp` it accepts only `127.0.0.1:<port>` and `localhost:<port>` as the `Host`
+header,
 it reads the token from a file only you can read and passes it to figma-console-mcp in the
 environment, and `install.sh` writes one launchd plist for your user. It has **no authentication**:
 any local process that reaches the port can use it (see the README's
@@ -25,8 +26,10 @@ in the advisory unless they ask otherwise.
 
 In scope:
 
-- **The localhost boundary.** Any way to reach the bridge from another machine, or from a web
-  page in a browser on the same machine (for example by getting past the `Host` check).
+- **The localhost boundary.** Any way to reach `/mcp` from another machine, or from a web page in
+  a browser on the same machine (for example by getting past the `Host` check). The `/health`
+  endpoint is not Host-checked and shows only the figma-console-mcp version and the session
+  count; reading it is out of scope.
 - **The token.** Any way the token ends up somewhere other than the token file and
   figma-console-mcp's environment: a log line, a command line, the plist, an HTTP response; or
   any way the bridge reads a token file that group or others can access (outside Windows, where

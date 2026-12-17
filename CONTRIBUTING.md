@@ -25,12 +25,16 @@ bash -n install.sh && bash -n uninstall.sh
 ./install.sh --dry-run      # macOS: prints the generated plist, touches nothing
 ```
 
-and, with the service running from your working copy (`./install.sh`), the self-test, which opens
-two concurrent MCP sessions:
+and the self-test, which opens two concurrent MCP sessions. Without launchd, run the bridge from
+your working copy on a spare port in one terminal and the self-test in another:
 
 ```bash
-npm run selftest
+FIGMA_SHARED_PORT=9250 node bridge.mjs
+node selftest.mjs 9250
 ```
+
+`./install.sh` from the working copy, then `npm run selftest`, also works, but it replaces an
+installed service: re-run `./install.sh` from your install folder afterwards.
 
 Say in the pull request which of these you ran, on which OS and Node.js version. A change to how
 the bridge talks to figma-console-mcp or to the MCP SDK should be tried with figma-console-mcp's
