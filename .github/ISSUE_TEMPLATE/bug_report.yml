@@ -1,0 +1,56 @@
+name: Bug report
+description: The bridge, the installer or the self-test does not work as the README says.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you paste anything, remove your Figma token, your user name and folder paths you
+        would rather not publish. Security problems go to SECURITY.md, not here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How many MCP clients were connected, which ones, and what each was doing.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS (launchd service from install.sh)
+        - Linux (my own supervisor)
+        - Windows (my own supervisor)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: "Output of `node --version`, and the commit you installed (`git rev-parse --short HEAD` in the install folder)."
+    validations:
+      required: true
+  - type: textarea
+    id: health
+    attributes:
+      label: Health check
+      description: "Output of `curl http://127.0.0.1:9240/health` (use your port if you changed it). It shows the figma-console-mcp version and the number of open sessions."
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: |
+        macOS: `tail -n 100 ~/Library/Logs/figma-console-shared.log`.
+        Elsewhere: the bridge writes to stderr; paste what your supervisor captured
+        (for example `journalctl --user -u <your unit> -o cat -n 100`).
+        Lines with `[bridge]` come from this project; the rest from figma-console-mcp.
+      render: text

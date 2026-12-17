@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/Nezhinskiy/figma-console-shared/security/advisories/new
+    about: Report privately; see SECURITY.md for what counts. Never in a public issue.
+  - name: A problem with a Figma tool itself
+    url: https://github.com/southleft/figma-console-mcp/issues
+    about: The tools come from figma-console-mcp; report a tool that misbehaves there.
