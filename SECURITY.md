@@ -28,8 +28,8 @@ In scope:
 
 - **The localhost boundary.** Any way to reach `/mcp` from another machine, or from a web page in
   a browser on the same machine (for example by getting past the `Host` check). The `/health`
-  endpoint is not Host-checked and shows only the figma-console-mcp version and the session
-  count; reading it is out of scope.
+  endpoint is not Host-checked and shows only figma-console-mcp's name and version and the
+  session count; reading it is out of scope.
 - **The token.** Any way the token ends up somewhere other than the token file and
   figma-console-mcp's environment: a log line, a command line, the plist, an HTTP response; or
   any way the bridge reads a token file that group or others can access (outside Windows, where

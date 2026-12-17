@@ -1,7 +1,7 @@
 # figma-console-shared
 
 [![figma-console-shared MCP server](https://glama.ai/mcp/servers/Nezhinskiy/figma-console-shared/badges/score.svg)](https://glama.ai/mcp/servers/Nezhinskiy/figma-console-shared)
-[![platform: macOS; Linux and Windows untested](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%2C%20Windows%20untested-blue)](#requirements)
+[![platform: macOS](https://img.shields.io/badge/platform-macOS-blue)](#requirements)
 
 figma-console-shared is a local MCP proxy that runs one [figma-console-mcp](https://github.com/southleft/figma-console-mcp) server and shares it with any number of MCP clients (Claude Code sessions, editors, agents) over Streamable HTTP on `127.0.0.1`. Parallel sessions stop competing for figma-console-mcp's ten Desktop Bridge ports (9223–9232).
 
@@ -24,7 +24,7 @@ figma-console-mcp is a stdio MCP server: every MCP client that has it configured
 - Every request from any session (`tools/list`, `tools/call`, …) is forwarded to the one upstream process; progress notifications are routed back to the session that asked, and other upstream notifications are broadcast to all sessions.
 - Only one Desktop Bridge port is ever used, so the plugin always connects to the right process.
 - If the upstream process exits, the bridge exits too and the supervisor (launchd) restarts both.
-- It listens on `127.0.0.1` only, with DNS-rebinding protection (only `127.0.0.1:<port>` and `localhost:<port>` are accepted as `Host`). Idle sessions are dropped after 24 hours.
+- It listens on `127.0.0.1` only. MCP requests on `/mcp` have DNS-rebinding protection (only `127.0.0.1:<port>` and `localhost:<port>` are accepted as `Host`); `/health` answers before that check. Idle sessions are dropped after 24 hours.
 
 ## Requirements
 
@@ -73,13 +73,13 @@ curl http://127.0.0.1:9240/health
 
 ## Connect your MCP clients
 
-Claude Code, once for all projects:
+First remove any stdio `figma-console` entries (user, project or `.mcp.json`) so clients stop starting their own copies, for example `claude mcp remove figma-console -s user`. Then add the shared server in Claude Code, once for all projects:
 
 ```bash
 claude mcp add --transport http figma-console http://127.0.0.1:9240/mcp -s user
 ```
 
-Remove any stdio `figma-console` entries (user, project or `.mcp.json`) so clients stop starting their own copies. Any other client that supports Streamable HTTP can point at the same URL.
+Any other client that supports Streamable HTTP can point at the same URL.
 
 Then open the Desktop Bridge plugin in Figma; it finds the single server on port 9223.
 
@@ -128,7 +128,7 @@ Run it once as a shared service and connect every session to it over HTTP: [inst
 
 ### Is it safe to expose the port to my network?
 
-No. The bridge has no authentication: anyone who reaches the port can use your Figma session and, through it, your Figma token. It binds `127.0.0.1` only, with no setting to change that, and on `/mcp` accepts only `127.0.0.1:<port>` and `localhost:<port>` as the `Host` header, which guards MCP requests against DNS-rebinding attacks from web pages. The `/health` endpoint is not checked; it shows only the figma-console-mcp version and the number of open sessions. Do not forward the port with SSH, a reverse proxy or a tunnel. Even on localhost, any process of any user on the machine can reach it; see [Limitations](#limitations).
+No. The bridge has no authentication: anyone who reaches the port can use your Figma session and, through it, your Figma token. It binds `127.0.0.1` only, with no setting to change that, and on `/mcp` accepts only `127.0.0.1:<port>` and `localhost:<port>` as the `Host` header, which guards MCP requests against DNS-rebinding attacks from web pages. The `/health` endpoint is not checked; it shows only figma-console-mcp's name and version and the number of open sessions. Do not forward the port with SSH, a reverse proxy or a tunnel. Even on localhost, any process of any user on the machine can reach it; see [Limitations](#limitations).
 
 ### Can two sessions work in different Figma files at the same time?
 
